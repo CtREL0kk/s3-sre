@@ -13,7 +13,7 @@ spec:
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
-  name: hw8-gateway
+  name: gateway
   namespace: app
 spec:
   gatewayClassName: hw8-envoy

@@ -8,7 +8,7 @@ resources:
   - postgres.yaml
   - migrate.yaml
   - app.yaml
-  - app-green.yaml
+  - app-v2.yaml
   - frontend.yaml
   - ingress.yaml
   - prober.yaml

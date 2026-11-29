@@ -3,7 +3,7 @@ kind: Deployment
 metadata:
   labels:
     deploy-stage: application
-  name: app-green
+  name: app-v2
   namespace: app
 spec:
   replicas: 2
@@ -15,7 +15,7 @@ spec:
       maxUnavailable: 0
   selector:
     matchLabels:
-      app: app-green
+      app: app-v2
   template:
     metadata:
       annotations:
@@ -23,7 +23,7 @@ spec:
         prometheus.io/port: "8081"
         prometheus.io/path: "/metrics"
       labels:
-        app: app-green
+        app: app-v2
         logging: "true"
     spec:
       initContainers:
@@ -49,7 +49,7 @@ spec:
               memory: 64Mi
       containers:
         - name: app
-          image: myapp-backend:latest
+          image: myapp-backend:v2
           imagePullPolicy: Never
           envFrom:
             - secretRef:
@@ -94,11 +94,11 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: app-green
+  name: app-v2
   namespace: app
 spec:
   selector:
-    app: app-green
+    app: app-v2
   ports:
     - port: 80
       targetPort: 8080
