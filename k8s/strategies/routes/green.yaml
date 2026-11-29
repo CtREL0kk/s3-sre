@@ -1,0 +1,20 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: hw8-route
+  namespace: app
+  labels:
+    demo: hw8
+spec:
+  parentRefs:
+  - name: hw8-gateway
+    sectionName: http
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /
+    backendRefs:
+    - name: app-green
+      port: 80
+      weight: 100

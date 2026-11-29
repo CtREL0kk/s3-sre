@@ -5,7 +5,8 @@ COPY ../go.mod go.sum ./
 RUN go mod download
 
 COPY .. .
-RUN CGO_ENABLED=0 go build -o /out/server ./cmd
+ARG APP_VERSION=dev
+RUN CGO_ENABLED=0 go build -ldflags "-X myS3/internal/buildinfo.Version=${APP_VERSION}" -o /out/server ./cmd
 
 FROM ubuntu:noble
 COPY --from=builder /out/server /usr/local/bin/server

@@ -1,0 +1,104 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    deploy-stage: application
+  name: app-green
+  namespace: app
+spec:
+  replicas: 2
+  minReadySeconds: 10
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: app-green
+  template:
+    metadata:
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8081"
+        prometheus.io/path: "/metrics"
+      labels:
+        app: app-green
+        logging: "true"
+    spec:
+      initContainers:
+        - name: wait-for-postgres
+          image: postgres:alpine
+          command: [ "/bin/sh", "-c", "until pg_isready -h postgres -p 5432; do sleep 1; done" ]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+        - name: wait-for-rustfs
+          image: alpine:latest
+          command: [ "/bin/sh", "-c", "until nc -z rustfs 9000; do echo 'Waiting for rustfs...'; sleep 1; done" ]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+      containers:
+        - name: app
+          image: myapp-backend:latest
+          imagePullPolicy: Never
+          envFrom:
+            - secretRef:
+                name: secrets
+            - configMapRef:
+                name: app-config
+          ports:
+            - containerPort: 8080
+            - containerPort: 8081
+
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 30
+
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            periodSeconds: 15
+            timeoutSeconds: 2
+            failureThreshold: 3
+
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8080
+            periodSeconds: 15
+            timeoutSeconds: 2
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: '1'
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: app-green
+  namespace: app
+spec:
+  selector:
+    app: app-green
+  ports:
+    - port: 80
+      targetPort: 8080

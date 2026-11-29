@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"net/http"
+	"os"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -10,6 +11,7 @@ import (
 	"go.uber.org/zap"
 
 	"myS3/internal/auth"
+	"myS3/internal/buildinfo"
 	"myS3/internal/dto"
 	"myS3/internal/httpapi/handlers"
 	"myS3/internal/httpapi/middleware"
@@ -40,6 +42,10 @@ func NewRouter(deps Deps) *gin.Engine {
 	r.Use(middleware.CORS(deps.CORSAllowedOrigins))
 	r.Use(middleware.MaxBodyBytes(deps.MaxUploadSize))
 
+	r.GET("/version", func(c *gin.Context) {
+		pod, _ := os.Hostname()
+		c.JSON(http.StatusOK, gin.H{"version": buildinfo.Version, "pod": pod})
+	})
 	r.GET("/healthz", healthz(deps))
 	r.GET("/readyz", readyz(deps))
 
